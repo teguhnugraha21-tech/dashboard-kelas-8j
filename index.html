@@ -423,15 +423,20 @@
                         </div>
 
                         <div class="space-y-2.5">
-                            <h3 class="font-bold text-sm text-[#0f294a]">3. Kelola Mata Pelajaran & Persentase Tugas (%)</h3>
+                            <h3 class="font-bold text-sm text-[#0f294a]">3. Kelola Mata Pelajaran, Persentase & Siswa Belum Tuntas</h3>
                             <!-- Form Tambah Mapel Baru -->
-                            <div class="flex flex-col sm:flex-row gap-2 bg-white p-2.5 rounded-xl border border-slate-200">
-                                <input id="newMapelName" type="text" placeholder="Nama Mapel Baru (cth: Seni Budaya)" class="flex-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
-                                <input id="newMapelPersen" type="number" min="0" max="100" value="90" placeholder="%" class="w-full sm:w-16 rounded-lg border border-slate-300 px-2 py-1.5 text-xs font-bold text-center">
-                                <button type="button" onclick="addNewMapel()" class="bg-[#0f294a] hover:bg-blue-800 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition cursor-pointer shrink-0">
-                                    + Tambah Mapel
-                                </button>
+                            <div class="space-y-2 bg-white p-2.5 rounded-xl border border-slate-200">
+                                <div class="flex flex-col sm:flex-row gap-2">
+                                    <input id="newMapelName" type="text" placeholder="Nama Mapel Baru (cth: Seni Budaya)" class="flex-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                                    <input id="newMapelPersen" type="number" min="0" max="100" value="90" placeholder="%" class="w-full sm:w-16 rounded-lg border border-slate-300 px-2 py-1.5 text-xs font-bold text-center">
+                                    <button type="button" onclick="addNewMapel()" class="bg-[#0f294a] hover:bg-blue-800 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition cursor-pointer shrink-0">
+                                        + Tambah Mapel
+                                    </button>
+                                </div>
+                                <input id="newMapelBelum" type="text" placeholder="Deskripsi / nama siswa yang belum tuntas (opsional, cth: Belum: Budi, Ani)" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
                             </div>
+                            <div id="adminMapelInputs" class="grid grid-cols-1 gap-2.5 max-h-64 overflow-y-auto pr-1"></div>
+                        </div>
                             <div id="adminMapelInputs" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-56 overflow-y-auto pr-1"></div>
                         </div>
 
@@ -642,13 +647,13 @@
                 alpa: 0
             },
             mapelTasks: [
-                { nama: "Matematika", persen: 92 },
-                { nama: "Bahasa Indonesia", persen: 96 },
-                { nama: "IPA", persen: 88 },
-                { nama: "IPS", persen: 94 },
-                { nama: "Bahasa Inggris", persen: 90 },
-                { nama: "PPKn", persen: 98 },
-                { nama: "Bahasa Sunda", persen: 86 }
+                { nama: "Matematika", persen: 92, belumTuntas: "Belum tuntas: Bagas Saputra Wijaya (Tugas Aljabar)" },
+                { nama: "Bahasa Indonesia", persen: 96, belumTuntas: "Belum tuntas: Dimas Anggara Permana (Teks Laporan)" },
+                { nama: "IPA", persen: 88, belumTuntas: "Belum tuntas: Fauzan Hakim, Muhammad Rizky" },
+                { nama: "IPS", persen: 94, belumTuntas: "Belum tuntas: Bagas Saputra Wijaya" },
+                { nama: "Bahasa Inggris", persen: 90, belumTuntas: "Belum tuntas: Dimas Anggara, Fauzan Hakim" },
+                { nama: "PPKn", persen: 98, belumTuntas: "Semua siswa tuntas" },
+                { nama: "Bahasa Sunda", persen: 86, belumTuntas: "Belum tuntas: Aditya Pratama, Muhammad Rizky" }
             ],
             students: [
                 { nis: "262708001", nama: "Aditya Pratama Putra", gender: "L", status: "Hadir", poin: 0, catatan: "-" },
@@ -910,9 +915,10 @@
             if (!container) return;
 
             if (currentBarTab === 'tugas') {
-                container.innerHTML = appData.mapMapel ? '' : appData.mapelTasks.map(m => {
+                container.innerHTML = appData.mapelTasks.map(m => {
                     const pct = Math.min(100, Math.max(0, Number(m.persen)));
                     const barColor = pct >= 90 ? 'bg-blue-600' : pct >= 80 ? 'bg-sky-500' : 'bg-amber-500';
+                    const catatanBelum = (m.belumTuntas || '').trim();
                     return `
                         <div>
                             <div class="flex justify-between text-xs font-semibold mb-1">
@@ -922,6 +928,7 @@
                             <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
                                 <div class="${barColor} h-full rounded-full transition-all duration-500" style="width: ${pct}%"></div>
                             </div>
+                            ${catatanBelum ? `<p class="text-[11px] text-slate-500 mt-0.5 leading-snug">${catatanBelum}</p>` : ''}
                         </div>
                     `;
                 }).join('');
@@ -1066,22 +1073,27 @@
                             <thead>
                                 <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
                                     <th class="py-2.5 px-3 font-bold">No</th>
-                                    <th class="py-2.5 px-3 font-bold">Mata Pelajaran</th>
-                                    <th class="py-2.5 px-3 font-bold">Progres Ketuntasan</th>
+                                    <th class="py-2.5 px-3 font-bold">Mata Pelajaran & Keterangan</th>
+                                    <th class="py-2.5 px-3 font-bold w-32 sm:w-44">Progres</th>
                                     <th class="py-2.5 px-3 font-bold text-right">Persentase</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100">
                                 ${appData.mapelTasks.map((m, idx) => `
                                     <tr>
-                                        <td class="py-2.5 px-3 font-semibold">${idx + 1}</td>
-                                        <td class="py-2.5 px-3 font-bold text-slate-800">${m.nama}</td>
+                                        <td class="py-2.5 px-3 font-semibold align-top">${idx + 1}</td>
                                         <td class="py-2.5 px-3">
+                                            <p class="font-bold text-slate-800">${m.nama}</p>
+                                            <p class="text-[11px] text-amber-700 bg-amber-50/80 border border-amber-200/70 rounded-lg px-2 py-1 mt-1 inline-block">
+                                                ${(m.belumTuntas && m.belumTuntas.trim()) ? m.belumTuntas : 'Semua siswa sudah tuntas'}
+                                            </p>
+                                        </td>
+                                        <td class="py-2.5 px-3 align-middle">
                                             <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
                                                 <div class="bg-blue-600 h-full rounded-full" style="width: ${m.persen}%"></div>
                                             </div>
                                         </td>
-                                        <td class="py-2.5 px-3 text-right font-extrabold text-[#0f294a]">${m.persen}%</td>
+                                        <td class="py-2.5 px-3 text-right font-extrabold text-[#0f294a] align-middle">${m.persen}%</td>
                                     </tr>
                                 `).join('')}
                             </tbody>
@@ -1292,20 +1304,26 @@
             const mapelBox = document.getElementById('adminMapelInputs');
             if (!mapelBox) return;
             mapelBox.innerHTML = appData.mapelTasks.map((m, idx) => `
-                <div class="bg-white p-2.5 rounded-xl border border-slate-200 flex items-center justify-between gap-2">
-                    <div class="flex-1 min-w-0">
+                <div class="bg-white p-3 rounded-xl border border-slate-200 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
                         <input type="text" value="${m.nama}" data-mapel-name-idx="${idx}"
-                               class="admin-mapel-name w-full text-xs font-bold text-slate-700 border-b border-transparent focus:border-blue-500 focus:outline-none truncate">
-                        <div class="flex items-center gap-1 mt-1">
+                               class="admin-mapel-name flex-1 text-xs font-bold text-slate-800 border-b border-slate-200 focus:border-blue-500 focus:outline-none pb-0.5">
+                        <div class="flex items-center gap-1 shrink-0">
                             <input type="number" min="0" max="100" value="${m.persen}" data-mapel-idx="${idx}"
-                                   class="admin-mapel-input w-16 rounded-lg border border-slate-300 px-2 py-0.5 text-xs font-bold">
+                                   class="admin-mapel-input w-16 rounded-lg border border-slate-300 px-2 py-0.5 text-xs font-bold text-center">
                             <span class="text-[11px] text-slate-500 font-semibold">%</span>
                         </div>
+                        <button type="button" onclick="deleteMapel(${idx})" title="Hapus Mapel"
+                                class="text-rose-600 hover:bg-rose-50 px-2 py-1 rounded-lg text-xs font-bold shrink-0 cursor-pointer">
+                            ✕
+                        </button>
                     </div>
-                    <button type="button" onclick="deleteMapel(${idx})" title="Hapus Mapel"
-                            class="text-rose-600 hover:bg-rose-50 px-2 py-1 rounded-lg text-xs font-bold shrink-0 cursor-pointer">
-                        ✕
-                    </button>
+                    <div>
+                        <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Deskripsi / Nama Siswa Belum Tuntas</label>
+                        <input type="text" value="${m.belumTuntas || ''}" data-mapel-belum-idx="${idx}"
+                               placeholder="Contoh: Belum tuntas: Siswa A, Siswa B"
+                               class="admin-mapel-belum w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-slate-700 focus:ring-1 focus:ring-blue-500 focus:outline-none">
+                    </div>
                 </div>
             `).join('');
         }
@@ -1313,13 +1331,16 @@
         window.addNewMapel = function() {
             const nameInp = document.getElementById('newMapelName');
             const persenInp = document.getElementById('newMapelPersen');
+            const belumInp = document.getElementById('newMapelBelum');
             const nama = nameInp.value.trim();
             const persen = Math.min(100, Math.max(0, Number(persenInp.value) || 0));
+            const belumTuntas = belumInp ? belumInp.value.trim() : '';
             if (!nama) return;
 
-            appData.mapelTasks.push({ nama, persen });
+            appData.mapelTasks.push({ nama, persen, belumTuntas });
             nameInp.value = '';
             persenInp.value = '90';
+            if (belumInp) belumInp.value = '';
             saveData();
             renderAdminMapelInputs();
             showToast(`Mata pelajaran "${nama}" berhasil ditambahkan!`);
@@ -1359,6 +1380,7 @@
 
             const nameInputs = document.querySelectorAll('.admin-mapel-name');
             const persenInputs = document.querySelectorAll('.admin-mapel-input');
+            const belumInputs = document.querySelectorAll('.admin-mapel-belum');
             nameInputs.forEach(inp => {
                 const idx = Number(inp.dataset.mapelNameIdx);
                 if (appData.mapelTasks[idx] && inp.value.trim()) {
@@ -1371,9 +1393,15 @@
                     appData.mapelTasks[idx].persen = Math.min(100, Math.max(0, Number(inp.value) || 0));
                 }
             });
+            belumInputs.forEach(inp => {
+                const idx = Number(inp.dataset.mapelBelumIdx);
+                if (appData.mapelTasks[idx]) {
+                    appData.mapelTasks[idx].belumTuntas = inp.value.trim();
+                }
+            });
 
             saveData();
-            showToast('Statistik kehadiran & persentase tugas mapel berhasil diperbarui!');
+            showToast('Statistik kehadiran, persentase & catatan tugas mapel berhasil diperbarui!');
         };
 
         window.saveWaliIdentity = function() {
