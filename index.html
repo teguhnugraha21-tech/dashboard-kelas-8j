@@ -1333,28 +1333,47 @@
             showToast(`Mata pelajaran "${removed}" dihapus.`);
         };
 
-        window.saveStatsAndMapel = function() {
-            appData.attendance.hadir = Math.max(0, Number(document.getElementById('inputHadir').value));
-            appData.attendance.sakit = Math.max(0, Number(document.getElementById('inputSakit').value));
-            appData.attendance.izin = Math.max(0, Number(document.getElementById('inputIzin').value));
-            appData.attendance.alpa = Math.max(0, Number(document.getElementById('inputAlpa').value));
+        window.saveInfoAndLinks = function() {
+            appData.announcement = document.getElementById('inputAnnouncement').value;
+            appData.teacherMessage = document.getElementById('inputTeacherMessage').value;
+            appData.links.webKesiswaan = document.getElementById('inputWebUrl').value.trim() || '#';
+            appData.links.igSekolah = document.getElementById('inputIgUrl').value.trim() || '#';
 
-            document.querySelectorAll('.admin-mapel-name').forEach(inp => {
+            const newPwd = document.getElementById('inputNewAdminPassword').value.trim();
+            if (newPwd) {
+                appData.adminPassword = newPwd;
+                document.getElementById('inputNewAdminPassword').value = '';
+            }
+
+            saveData();
+            showToast(newPwd
+                ? 'Pengumuman, pesan, tautan, dan sandi baru berhasil disimpan!'
+                : 'Pengumuman, pesan wali kelas & tautan berhasil disimpan!');
+        };
+
+        window.saveStatsAndMapel = function() {
+            appData.attendance.hadir = Math.max(0, Number(document.getElementById('inputHadir').value) || 0);
+            appData.attendance.sakit = Math.max(0, Number(document.getElementById('inputSakit').value) || 0);
+            appData.attendance.izin = Math.max(0, Number(document.getElementById('inputIzin').value) || 0);
+            appData.attendance.alpa = Math.max(0, Number(document.getElementById('inputAlpa').value) || 0);
+
+            const nameInputs = document.querySelectorAll('.admin-mapel-name');
+            const persenInputs = document.querySelectorAll('.admin-mapel-input');
+            nameInputs.forEach(inp => {
                 const idx = Number(inp.dataset.mapelNameIdx);
                 if (appData.mapelTasks[idx] && inp.value.trim()) {
                     appData.mapelTasks[idx].nama = inp.value.trim();
                 }
             });
-
-            document.querySelectorAll('.admin-mapel-input').forEach(inp => {
+            persenInputs.forEach(inp => {
                 const idx = Number(inp.dataset.mapelIdx);
                 if (appData.mapelTasks[idx]) {
-                    appData.mapelTasks[idx].persen = Math.min(100, Math.max(0, Number(inp.value)));
+                    appData.mapelTasks[idx].persen = Math.min(100, Math.max(0, Number(inp.value) || 0));
                 }
             });
 
             saveData();
-            showToast('Angka kehadiran dan progres tugas mapel berhasil disimpan!');
+            showToast('Statistik kehadiran & persentase tugas mapel berhasil diperbarui!');
         };
 
         window.saveWaliIdentity = function() {
@@ -1364,9 +1383,13 @@
             appData.waliKelasInfo.wa = document.getElementById('inputWaliWa').value.trim() || '6281234567890';
             appData.waliKelasInfo.sekolah = document.getElementById('inputWaliSekolah').value.trim() || 'SMP Negeri 7 Bandung';
             appData.waliKelasInfo.tapel = document.getElementById('inputWaliTapel').value.trim() || '2026/2027';
-            appData.organigram.waliKelas = appData.waliKelasInfo.nama;
+
+            if (appData.organigram) {
+                appData.organigram.waliKelas = appData.waliKelasInfo.nama;
+            }
+
             saveData();
-            showToast('Identitas Wali Kelas berhasil diperbarui!');
+            showToast('Identitas Wali Kelas berhasil disimpan!');
         };
 
         window.saveOrganigram = function() {
@@ -1377,13 +1400,15 @@
             appData.organigram.bendahara1 = document.getElementById('inputOrgBen1').value.trim();
             appData.organigram.bendahara2 = document.getElementById('inputOrgBen2').value.trim();
 
-            document.querySelectorAll('.admin-seksi-bidang').forEach(inp => {
+            const bidangInputs = document.querySelectorAll('.admin-seksi-bidang');
+            const koordInputs = document.querySelectorAll('.admin-seksi-koord');
+            bidangInputs.forEach(inp => {
                 const idx = Number(inp.dataset.seksiBidang);
                 if (appData.organigram.seksi[idx]) {
                     appData.organigram.seksi[idx].bidang = inp.value.trim();
                 }
             });
-            document.querySelectorAll('.admin-seksi-koord').forEach(inp => {
+            koordInputs.forEach(inp => {
                 const idx = Number(inp.dataset.seksiKoord);
                 if (appData.organigram.seksi[idx]) {
                     appData.organigram.seksi[idx].koordinator = inp.value.trim();
@@ -1391,21 +1416,80 @@
             });
 
             saveData();
-            showToast('Struktur Organigram Kelas berhasil diperbarui!');
+            showToast('Struktur Organigram Kelas 8J berhasil disimpan!');
         };
 
         window.saveScheduleAndPiket = function() {
-            document.querySelectorAll('.admin-sched-input').forEach(inp => {
+            const schedInputs = document.querySelectorAll('.admin-sched-input');
+            const piketInputs = document.querySelectorAll('.admin-piket-input');
+
+            schedInputs.forEach(inp => {
                 const day = inp.dataset.schedDay;
-                appData.schedule[day] = inp.value.split(',').map(s => s.trim()).filter(Boolean);
+                appData.schedule[day] = inp.value
+                    .split(',')
+                    .map(item => item.trim())
+                    .filter(Boolean);
             });
-            document.querySelectorAll('.admin-piket-input').forEach(inp => {
+
+            piketInputs.forEach(inp => {
                 const day = inp.dataset.piketDay;
-                appData.piket[day] = inp.value.split(',').map(s => s.trim()).filter(Boolean);
+                appData.piket[day] = inp.value
+                    .split(',')
+                    .map(item => item.trim())
+                    .filter(Boolean);
             });
+
             saveData();
             showToast('Jadwal Pelajaran dan Regu Piket berhasil disimpan!');
         };
+
+        function renderAdminStudentTable() {
+            const tbody = document.getElementById('adminStudentTableBody');
+            if (!tbody) return;
+            tbody.innerHTML = appData.students.map((s, idx) => `
+                <tr class="hover:bg-slate-50">
+                    <td class="py-2 px-3 font-semibold">${idx + 1}</td>
+                    <td class="py-2 px-3">
+                        <input type="text" value="${s.nis}" onchange="updateStudentField(${idx}, 'nis', this.value)"
+                               class="w-24 rounded-lg border border-slate-300 px-2 py-1 text-xs font-mono">
+                    </td>
+                    <td class="py-2 px-3">
+                        <input type="text" value="${s.nama}" onchange="updateStudentField(${idx}, 'nama', this.value)"
+                               class="w-40 sm:w-48 rounded-lg border border-slate-300 px-2 py-1 text-xs font-semibold">
+                    </td>
+                    <td class="py-2 px-3">
+                        <select onchange="updateStudentField(${idx}, 'gender', this.value)"
+                                class="rounded-lg border border-slate-300 px-2 py-1 text-xs font-semibold">
+                            <option value="L" ${s.gender === 'L' ? 'selected' : ''}>L</option>
+                            <option value="P" ${s.gender === 'P' ? 'selected' : ''}>P</option>
+                        </select>
+                    </td>
+                    <td class="py-2 px-3">
+                        <select onchange="updateStudentField(${idx}, 'status', this.value)"
+                                class="rounded-lg border border-slate-300 px-2 py-1 text-xs font-semibold">
+                            <option value="Hadir" ${s.status === 'Hadir' ? 'selected' : ''}>Hadir</option>
+                            <option value="Sakit" ${s.status === 'Sakit' ? 'selected' : ''}>Sakit</option>
+                            <option value="Izin" ${s.status === 'Izin' ? 'selected' : ''}>Izin</option>
+                            <option value="Alpa" ${s.status === 'Alpa' ? 'selected' : ''}>Alpa</option>
+                        </select>
+                    </td>
+                    <td class="py-2 px-3">
+                        <input type="number" min="0" value="${s.poin}" onchange="updateStudentField(${idx}, 'poin', Number(this.value))"
+                               class="w-16 rounded-lg border border-slate-300 px-2 py-1 text-xs font-bold text-center">
+                    </td>
+                    <td class="py-2 px-3">
+                        <input type="text" value="${s.catatan || '-'}" onchange="updateStudentField(${idx}, 'catatan', this.value)"
+                               class="w-44 rounded-lg border border-slate-300 px-2 py-1 text-xs">
+                    </td>
+                    <td class="py-2 px-3 text-center">
+                        <button type="button" onclick="deleteStudent(${idx})"
+                                class="text-rose-600 hover:bg-rose-50 px-2.5 py-1 rounded-lg font-bold transition cursor-pointer">
+                            Hapus
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
 
         window.addNewStudent = function(event) {
             event.preventDefault();
@@ -1422,38 +1506,48 @@
                 poin: 0,
                 catatan: '-'
             });
+
             document.getElementById('newSiswaNis').value = '';
             document.getElementById('newSiswaNama').value = '';
             saveData();
             renderAdminStudentTable();
-            showToast(`Siswa "${nama}" berhasil ditambahkan.`);
+            showToast(`Siswa "${nama}" berhasil ditambahkan!`);
         };
 
         window.updateStudentField = function(index, field, value) {
             if (!appData.students[index]) return;
             appData.students[index][field] = value;
             saveData();
-            showToast('Data siswa berhasil diperbarui.');
+            showToast(`Data ${appData.students[index].nama} diperbarui.`);
         };
 
         window.deleteStudent = function(index) {
-            const removed = appData.students[index]?.nama || 'Siswa';
+            if (!appData.students[index]) return;
+            const removedName = appData.students[index].nama;
             appData.students.splice(index, 1);
             saveData();
             renderAdminStudentTable();
-            showToast(`Data "${removed}" dihapus.`);
+            showToast(`Data siswa "${removedName}" telah dihapus.`);
         };
 
         window.resetToDefaultData = function() {
             appData = JSON.parse(JSON.stringify(defaultData));
             saveData();
             populateAdminPanel();
-            showToast('Data berhasil dikembalikan ke pengaturan awal.');
+            showToast('Seluruh data berhasil dikembalikan ke pengaturan awal.');
         };
 
-        // Inisialisasi Awal
-        renderDashboard();
-        initCloudSync();
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeModuleModal();
+                closeAdminLoginModal();
+            }
+        });
+
+        window.onload = function () {
+            renderDashboard();
+            initCloudSync();
+        };
     </script>
 </body>
 </html>
