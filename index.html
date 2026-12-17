@@ -797,19 +797,19 @@
             setTimeout(() => {
                 toast.classList.add('hidden');
             }, 3000);
-        }
-
-        function renderDashboard() {
-            // 1. Update Tautan Header
-            const webLink = document.getElementById('linkWebKesiswaan');
-            const igLink = document.getElementById('linkIgSekolah');
-            if (webLink) webLink.href = appData.links.webKesiswaan || '#';
-            if (igLink) igLink.href = appData.links.igSekolah || '#';
-
-            // 2. Hitung Ringkasan Otomatis
+            // 2. Hitung Ringkasan Otomatis langsung dari daftar siswa
             const totalSiswa = appData.students.length;
             const laki = appData.students.filter(s => s.gender === 'L').length;
             const perempuan = appData.students.filter(s => s.gender === 'P').length;
+
+            if (totalSiswa > 0) {
+                appData.attendance = {
+                    hadir: appData.students.filter(s => s.status === 'Hadir').length,
+                    sakit: appData.students.filter(s => s.status === 'Sakit').length,
+                    izin: appData.students.filter(s => s.status === 'Izin').length,
+                    alpa: appData.students.filter(s => s.status === 'Alpa').length
+                };
+            }
 
             const att = appData.attendance;
             const totalPresensi = (Number(att.hadir) + Number(att.sakit) + Number(att.izin) + Number(att.alpa)) || totalSiswa || 1;
@@ -1246,6 +1246,13 @@
             document.getElementById('inputIgUrl').value = appData.links.igSekolah;
             document.getElementById('inputNewAdminPassword').value = '';
 
+            if (appData.students.length > 0) {
+                appData.attendance.hadir = appData.students.filter(s => s.status === 'Hadir').length;
+                appData.attendance.sakit = appData.students.filter(s => s.status === 'Sakit').length;
+                appData.attendance.izin = appData.students.filter(s => s.status === 'Izin').length;
+                appData.attendance.alpa = appData.students.filter(s => s.status === 'Alpa').length;
+            }
+
             document.getElementById('inputHadir').value = appData.attendance.hadir;
             document.getElementById('inputSakit').value = appData.attendance.sakit;
             document.getElementById('inputIzin').value = appData.attendance.izin;
@@ -1536,7 +1543,7 @@
             document.getElementById('newSiswaNis').value = '';
             document.getElementById('newSiswaNama').value = '';
             saveData();
-            renderAdminStudentTable();
+            populateAdminPanel();
             showToast(`Siswa "${nama}" berhasil ditambahkan!`);
         };
 
@@ -1569,7 +1576,7 @@
             const removedName = appData.students[index].nama;
             appData.students.splice(index, 1);
             saveData();
-            renderAdminStudentTable();
+            populateAdminPanel();
             showToast(`Data siswa "${removedName}" telah dihapus.`);
         };
 
