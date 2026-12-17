@@ -48,6 +48,14 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-2.5">
+                <!-- Widget Tanggal & Jam Real-Time (WIB) -->
+                <div class="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-white/10 border border-white/15 text-left">
+                    <span class="text-base">🕒</span>
+                    <div class="leading-tight">
+                        <div id="liveDateDisplay" class="text-[10px] font-semibold text-sky-200">Memuat tanggal...</div>
+                        <div id="liveClockDisplay" class="text-xs sm:text-sm font-extrabold text-white tracking-wider">00:00:00 WIB</div>
+                    </div>
+                </div>
                 <a id="linkWebKesiswaan" href="#" target="_blank" rel="noopener noreferrer"
                    class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-semibold transition border border-white/15">
                     <span>🌐 Web Kesiswaan</span>
@@ -855,7 +863,35 @@
             showToast(`Kehadiran ${appData.students[idx].nama} diubah ke ${status}!`);
         };
 
+        // Fungsi Widget Tanggal & Jam Real-Time (WIB)
+        function updateLiveDateTime() {
+            const now = new Date();
+            const dateEl = document.getElementById('liveDateDisplay');
+            const clockEl = document.getElementById('liveClockDisplay');
+            if (dateEl) {
+                dateEl.textContent = now.toLocaleDateString('id-ID', {
+                    weekday: 'long',
+                    day: 'numeric',
+                    month: 'short',
+                    year: 'numeric',
+                    timeZone: 'Asia/Jakarta'
+                });
+            }
+            if (clockEl) {
+                const timeStr = now.toLocaleTimeString('id-ID', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit',
+                    hour12: false,
+                    timeZone: 'Asia/Jakarta'
+                }).replace(/\./g, ':');
+                clockEl.textContent = `${timeStr} WIB`;
+            }
+        }
+
         window.onload = () => {
+            updateLiveDateTime();
+            setInterval(updateLiveDateTime, 1000);
             renderDashboard();
             initCloudSync();
         };
