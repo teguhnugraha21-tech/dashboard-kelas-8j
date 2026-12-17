@@ -437,8 +437,6 @@
                             </div>
                             <div id="adminMapelInputs" class="grid grid-cols-1 gap-2.5 max-h-64 overflow-y-auto pr-1"></div>
                         </div>
-                            <div id="adminMapelInputs" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-56 overflow-y-auto pr-1"></div>
-                        </div>
 
                         <button onclick="saveStatsAndMapel()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow transition cursor-pointer">
                             Simpan Kehadiran & Tugas Mapel
@@ -1545,6 +1543,23 @@
         window.updateStudentField = function(index, field, value) {
             if (!appData.students[index]) return;
             appData.students[index][field] = value;
+
+            // Sinkronkan otomatis statistik kehadiran jika status siswa diubah dari tabel
+            if (field === 'status') {
+                appData.attendance.hadir = appData.students.filter(s => s.status === 'Hadir').length;
+                appData.attendance.sakit = appData.students.filter(s => s.status === 'Sakit').length;
+                appData.attendance.izin = appData.students.filter(s => s.status === 'Izin').length;
+                appData.attendance.alpa = appData.students.filter(s => s.status === 'Alpa').length;
+                const elHadir = document.getElementById('inputHadir');
+                const elSakit = document.getElementById('inputSakit');
+                const elIzin = document.getElementById('inputIzin');
+                const elAlpa = document.getElementById('inputAlpa');
+                if (elHadir) elHadir.value = appData.attendance.hadir;
+                if (elSakit) elSakit.value = appData.attendance.sakit;
+                if (elIzin) elIzin.value = appData.attendance.izin;
+                if (elAlpa) elAlpa.value = appData.attendance.alpa;
+            }
+
             saveData();
             showToast(`Data ${appData.students[index].nama} diperbarui.`);
         };
