@@ -185,8 +185,8 @@
                     <span id="badgeRataKelas" class="bg-indigo-600 text-white text-sm font-extrabold px-3.5 py-1 rounded-xl shadow-xs">0</span>
                 </div>
             </div>
-            <!-- Grafik Batang Horizontal Rata-Rata Rapor -->
-            <div id="raporBoardContainer" class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3.5"></div>
+            <!-- Grafik Garis Kurva Rata-Rata Rapor -->
+            <div id="raporBoardContainer" class="w-full overflow-x-auto pb-2"></div>
         </section>
 
         <!-- ==================== 5. PAPAN JUARA 1, 2, 3 & 5 KATEGORI SISWA TER-... ==================== -->
@@ -366,7 +366,10 @@
                 { nama: "Bahasa Inggris", tugasPersen: 85, belumTuntas: "", rataRapor: 82 },
                 { nama: "PPKn", tugasPersen: 98, belumTuntas: "", rataRapor: 89 },
                 { nama: "Informatika", tugasPersen: 90, belumTuntas: "", rataRapor: 87 },
-                { nama: "PJOK", tugasPersen: 95, belumTuntas: "", rataRapor: 90 }
+                { nama: "PJOK", tugasPersen: 95, belumTuntas: "", rataRapor: 90 },
+                { nama: "Seni Budaya", tugasPersen: 93, belumTuntas: "", rataRapor: 88 },
+                { nama: "PABP", tugasPersen: 96, belumTuntas: "", rataRapor: 91 },
+                { nama: "Bahasa Sunda", tugasPersen: 91, belumTuntas: "", rataRapor: 85 }
             ],
             juara: [
                 { rank: 1, nama: "Juara 1 Kelas 8J", totalNilai: 982, foto: "https://placehold.co/150x150/f59e0b/ffffff?text=Juara+1" },
@@ -499,6 +502,18 @@
 
             // Kelengkapan Tugas & Papan Rata-Rata Rapor per Mapel
             const mapelList = appData.mapel || [];
+            // Pastikan 3 mapel baru (Seni Budaya, PABP, Bahasa Sunda) otomatis ditambahkan jika data lama hanya 8 mapel
+            const extraMapelDefaults = [
+                { nama: "Seni Budaya", tugasPersen: 93, belumTuntas: "", rataRapor: 88 },
+                { nama: "PABP", tugasPersen: 96, belumTuntas: "", rataRapor: 91 },
+                { nama: "Bahasa Sunda", tugasPersen: 91, belumTuntas: "", rataRapor: 85 }
+            ];
+            extraMapelDefaults.forEach(em => {
+                if (!mapelList.some(m => (m.nama || '').toLowerCase() === em.nama.toLowerCase())) {
+                    mapelList.push(em);
+                }
+            });
+
             const avgTugas = mapelList.length ? Math.round(mapelList.reduce((sum, m) => sum + Number(m.tugasPersen || 0), 0) / mapelList.length) : 0;
             const avgRapor = mapelList.length ? (mapelList.reduce((sum, m) => sum + Number(m.rataRapor || 0), 0) / mapelList.length).toFixed(1) : 0;
 
@@ -524,22 +539,85 @@
                 `;
             }).join('');
 
-            // Papan Grafik Rata-Rata Nilai Rapor
-            document.getElementById('raporBoardContainer').innerHTML = mapelList.map(m => {
-                const val = Number(m.rataRapor || 0);
-                const color = val >= 85 ? 'bg-emerald-500' : val >= 75 ? 'bg-blue-600' : 'bg-amber-500';
-                return `
-                    <div>
-                        <div class="flex justify-between text-xs font-bold mb-1">
-                            <span class="text-slate-800">${m.nama}</span>
-                            <span class="text-indigo-700 font-extrabold">${val}</span>
-                        </div>
-                        <div class="w-full h-3.5 bg-slate-100 rounded-full overflow-hidden">
-                            <div class="${color} h-full rounded-full transition-all duration-500 flex items-center justify-end pr-2" style="width: ${Math.min(100, val)}%"></div>
-                        </div>
+            // Papan Diagram Garis Kurva (Smooth SVG Line & Area Chart) Rata-Rata Nilai Rapor
+            const raporContainer = document.getElementById('raporBoardContainer');
+            if (raporContainer && mapelList.length > 0) {
+                const svgW = 880;
+                const svgH = 260;
+                const padL = 44;
+                const padR = 28;
+                const padT = 34;
+                const padB = 56;
+                const plotW = svgW - padL - padR;
+                const plotH = svgH - padT - padB;
+                const minVal = 60;
+                const maxVal = 100;
+
+                const getShortName = (nama) => {
+                    const map = {
+                        'Matematika': 'MTK',
+                        'Bahasa Indonesia': 'B. Indo',
+                        'Bahasa Inggris': 'B. Ing',
+                        'Informatika': 'Info',
+                        'Seni Budaya': 'Senbud',
+                        'Bahasa Sunda': 'B. Sunda'
+                    };
+                    return map[nama] || nama;
+                };
+
+                const points = mapelList.map((m, i) => {
+                    const val = Math.max(minVal, Math.min(maxVal, Number(m.rataRapor || 0)));
+                    const x = padL + (mapelList.length > 1 ? (i / (mapelList.length - 1)) * plotW : plotW / 2);
+                    const y = padT + plotH - ((val - minVal) / (maxVal - minVal)) * plotH;
+                    return { x, y, val: Number(m.rataRapor || 0), label: getShortName(m.nama), fullNama: m.nama };
+                });
+
+                // Bangun kurva halus (Cubic Bezier Spline)
+                let linePath = `M ${points[0].x} ${points[0].y}`;
+                for (let i = 0; i < points.length - 1; i++) {
+                    const p0 = points[i];
+                    const p1 = points[i + 1];
+                    const cpX = (p0.x + p1.x) / 2;
+                    linePath += ` C ${cpX} ${p0.y}, ${cpX} ${p1.y}, ${p1.x} ${p1.y}`;
+                }
+                const areaPath = `${linePath} L ${points[points.length - 1].x} ${padT + plotH} L ${points[0].x} ${padT + plotH} Z`;
+
+                const gridValues = [60, 70, 80, 90, 100];
+                const gridLines = gridValues.map(v => {
+                    const gy = padT + plotH - ((v - minVal) / (maxVal - minVal)) * plotH;
+                    return `
+                        <line x1="${padL}" y1="${gy}" x2="${svgW - padR}" y2="${gy}" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="4 4"/>
+                        <text x="${padL - 8}" y="${gy + 4}" text-anchor="end" fill="#64748b" font-size="11" font-weight="600">${v}</text>
+                    `;
+                }).join('');
+
+                const dotsAndLabels = points.map(p => `
+                    <g>
+                        <circle cx="${p.x}" cy="${p.y}" r="6" fill="#4f46e5" stroke="#ffffff" stroke-width="2.5">
+                            <title>${p.fullNama}: ${p.val}</title>
+                        </circle>
+                        <text x="${p.x}" y="${p.y - 12}" text-anchor="middle" fill="#1e293b" font-size="12" font-weight="800">${p.val}</text>
+                        <text x="${p.x}" y="${padT + plotH + 22}" text-anchor="middle" fill="#334155" font-size="11" font-weight="700">${p.label}</text>
+                    </g>
+                `).join('');
+
+                raporContainer.innerHTML = `
+                    <div class="min-w-[680px]">
+                        <svg viewBox="0 0 ${svgW} ${svgH}" class="w-full h-auto">
+                            <defs>
+                                <linearGradient id="raporCurveGrad" x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="0%" stop-color="#4f46e5" stop-opacity="0.28"/>
+                                    <stop offset="100%" stop-color="#4f46e5" stop-opacity="0.02"/>
+                                </linearGradient>
+                            </defs>
+                            ${gridLines}
+                            <path d="${areaPath}" fill="url(#raporCurveGrad)"/>
+                            <path d="${linePath}" fill="none" stroke="#4f46e5" stroke-width="3.5" stroke-linecap="round"/>
+                            ${dotsAndLabels}
+                        </svg>
                     </div>
                 `;
-            }).join('');
+            }
 
             document.getElementById('displayAnnouncement').textContent = appData.announcement || '';
             document.getElementById('displayTeacherMessage').textContent = appData.teacherMessage || '';
